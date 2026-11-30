@@ -2,7 +2,7 @@ import { action, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { ConvexError, v } from "convex/values";
-import { projectAccess } from "./projectStore";
+import { projectAccess, projectOpen, rehearsalAllows } from "./projectStore";
 
 const upstream = "cyber-tongclass/tong-workshop";
 const githubPath = /^[a-z\d-]{1,39}\/[a-z\d_.-]{1,100}$/i;
@@ -15,7 +15,7 @@ export const dashboard = query({
       .withIndex("studentCourse", q => q.eq("student", user._id).eq("course", course._id))
       .order("desc").take(20);
     return {
-      open: process.env.TONG_PROJECT_OPEN === "true",
+      open: projectOpen(),
       submissions: rows.map(row => ({
         id: row._id, repositoryUrl: row.repositoryUrl, commit: row.commit,
         status: row.status, updatedAt: row.updatedAt, result: row.result,
@@ -52,9 +52,10 @@ export const submit = action({
       throw new ConvexError("请输入公开 GitHub 仓库的链接。");
     await ctx.runMutation(internal.projectStore.reserveLookup, { token: args.token, slug: args.slug });
     const repo = await github(path);
-    if (repo.private !== false || repo.fork !== true ||
-        repo.source?.full_name?.toLowerCase() !== upstream ||
-        !Number.isSafeInteger(repo.id) || typeof repo.full_name !== "string" || !githubPath.test(repo.full_name))
+    const courseFork = repo.fork === true && repo.source?.full_name?.toLowerCase() === upstream;
+    if (repo.private !== false || !Number.isSafeInteger(repo.id) ||
+        typeof repo.full_name !== "string" || !githubPath.test(repo.full_name) ||
+        (!courseFork && !rehearsalAllows(repo.id)))
       throw new ConvexError("请提交 ToNG-workshop 的公开 fork。");
     const branch = await github(repo.full_name + "/branches/submission");
     const commit = branch.commit?.sha;

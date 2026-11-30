@@ -16,8 +16,30 @@ export async function projectAccess(ctx: QueryCtx | MutationCtx, token: string, 
   return { course, user };
 }
 
-function checkOpen() {
-  if (process.env.TONG_PROJECT_OPEN !== "true") throw new ConvexError("提交尚未开放。");
+function rehearsal() {
+  const settings = process.env.TONG_PROJECT_REHEARSAL;
+  if (!settings) return null;
+  const [endsAt, ...repositories] = settings.split(",").map(Number);
+  return {
+    active: Number.isSafeInteger(endsAt) && endsAt > Date.now() &&
+      repositories.length > 0 && repositories.every(id => Number.isSafeInteger(id) && id > 0),
+    repositories,
+  };
+}
+
+export function projectOpen() {
+  return rehearsal()?.active ?? (process.env.TONG_PROJECT_OPEN === "true");
+}
+
+export function rehearsalAllows(repositoryId: number) {
+  const window = rehearsal();
+  return !!window?.active && window.repositories.includes(repositoryId);
+}
+
+function checkOpen(repositoryId?: number) {
+  if (!projectOpen()) throw new ConvexError("提交尚未开放。");
+  if (process.env.TONG_PROJECT_REHEARSAL && repositoryId !== undefined && !rehearsalAllows(repositoryId))
+    throw new ConvexError("当前仅接受指定的测试仓库。");
 }
 
 export const reserveLookup = internalMutation({
@@ -41,7 +63,7 @@ export const enqueue = internalMutation({
   },
   handler: async (ctx, args) => {
     const { course, user } = await projectAccess(ctx, args.token, args.slug);
-    checkOpen();
+    checkOpen(args.repositoryId);
     const prior = await ctx.db.query("projectSubmissions")
       .withIndex("studentCourse", q => q.eq("student", user._id).eq("course", course._id))
       .order("desc").first();
