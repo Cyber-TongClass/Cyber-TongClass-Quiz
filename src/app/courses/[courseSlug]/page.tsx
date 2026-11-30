@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQuizQuery, useQuizCommands } from "@/lib/api";
@@ -30,6 +31,14 @@ export default function Page() {
         <p role="alert" className="mb-4 text-red-700">
           {error || failure}
         </p>
+      )}
+      {data?.hasProject && (
+        <div className="mb-6 rounded-xl border bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-lg font-bold">期末项目</h2>
+          <Button asChild>
+            <Link href={`/courses/${courseSlug}/project`}>提交与查看结果</Link>
+          </Button>
+        </div>
       )}
       <div className="space-y-4">
         {data?.lectures.map((l) => (

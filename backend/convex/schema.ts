@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { status as projectStatus, result as projectResult } from "./projectFields";
 export const answer = v.union(v.string(), v.array(v.string()), v.null());
 export const question = v.object({
   id: v.string(),
@@ -18,6 +19,21 @@ export const question = v.object({
   answer: v.union(v.string(), v.array(v.string())),
 });
 export default defineSchema({
+  projectSubmissions: defineTable({
+    course: v.id("courses"),
+    student: v.id("students"),
+    repositoryId: v.number(),
+    repositoryUrl: v.string(),
+    commit: v.string(),
+    status: projectStatus,
+    updatedAt: v.number(),
+    lease: v.optional(v.string()),
+    leasedUntil: v.optional(v.number()),
+    result: v.optional(projectResult),
+  })
+    .index("studentCourse", ["student", "course"])
+    .index("repository", ["course", "repositoryId"])
+    .index("queue", ["status", "leasedUntil"]),
   students: defineTable({
     provisioningBatch: v.optional(v.string()),
     studentId: v.string(),

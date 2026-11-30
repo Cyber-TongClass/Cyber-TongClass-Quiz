@@ -90,10 +90,24 @@ export interface QuizPage<T> {
 export interface QuizStudentDetail extends QuizStudent {
   enrollments: { course: string; active: boolean }[];
 }
+export interface ProjectSubmission {
+  id: string;
+  repositoryUrl: string;
+  commit: string;
+  status: "pending" | "grading" | "passed" | "failed" | "grader_error";
+  updatedAt: number;
+  result?: {
+    durationSeconds?: number;
+    accuracy?: number;
+    sections: Record<string, "passed" | "failed" | "skipped" | "grader_error">;
+    repositoryUnavailable?: boolean;
+  };
+}
 export interface QuizQueries {
+  "projects:dashboard": { open: boolean; submissions: ProjectSubmission[] };
   "learning:me": QuizStudent | null;
   "learning:courses": QuizCourse[];
-  "learning:course": QuizCourse & { lectures: QuizLecture[] };
+  "learning:course": QuizCourse & { lectures: QuizLecture[]; hasProject?: boolean };
   "learning:attempt": QuizAttempt;
   "learning:history": QuizPage<QuizHistory>;
 }

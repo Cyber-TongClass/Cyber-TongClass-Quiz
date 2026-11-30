@@ -84,6 +84,7 @@ export const course = query({
       .sort((a, b) => a.order - b.order);
     return {
       ...c,
+      hasProject: c.slug === process.env.TONG_PROJECT_COURSE,
       lectures: await Promise.all(
         ls.map(async (l) => ({
           ...l,
